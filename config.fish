@@ -19,26 +19,37 @@ end
 
 # 前置运行环境
 if status is-interactive
-  if contains edc/bass (fisher list 2>/dev/null) && test -f $HOME/.nvm/nvm.sh
-    # global function to use nvm
+  # nvm.sh 只在部分设备上存在：函数始终定义，调用时再检查文件，
+  # 避免启动时报错，也避免 nvm 事后安装后当前 shell 用不了。
+  if type -q bass
     function nvm
-        bass source ~/.nvm/nvm.sh --no-use ';' nvm $argv
+        if not test -f "$HOME/.nvm/nvm.sh"
+            echo "nvm: $HOME/.nvm/nvm.sh not found" >&2
+            return 1
+        end
+        bass source "$HOME/.nvm/nvm.sh" --no-use ';' nvm $argv
     end
 
     # check version from .nvmrc eq current version
-    if test -f $HOME/.nvmrc
+    if test -f "$HOME/.nvm/nvm.sh"; and test -f $HOME/.nvmrc
       set nvm_current_version (nvm current)
       set nvm_desired_version (cat $HOME/.nvmrc | string trim)
-      if test $nvm_current_version != $nvm_desired_version
+      if test "$nvm_current_version" != "$nvm_desired_version"
         # echo "切换 Node.js 版本到 $nvm_desired_version ..."
         nvm use $nvm_desired_version > /dev/null
       end
     end
 
-    [ -d $NVM_BIN ] && fish_add_path $NVM_BIN
+    test -n "$NVM_BIN"; and test -d "$NVM_BIN"; and fish_add_path "$NVM_BIN"
   end
 end
 
+
+
+
+# Added by Antigravity CLI installer
+# 用 $HOME 而不是硬编码用户名，fish_add_path 会自动去重
+fish_add_path "$HOME/.local/bin"
 
 # >>> grok installer >>>
 fish_add_path $HOME/.grok/bin
